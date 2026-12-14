@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدل سه‌بعدی حجم‌ها</title>
+<style>
+:root{--bg:#fff;color-scheme:light;--fg:#222;--card:#fff;--line:#c9c9c4;--hd:#f4a582;--hdfg:#222;--chip:#e9e9e4;--on:#2f6df6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow:hidden}
+#app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+#top{display:flex;align-items:center;gap:8px;padding:8px 12px 4px}
+#top h1{flex:1;margin:0;text-align:center;font-size:18px;font-weight:600}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--fg);background:#fff;border:1.5px solid #8b929c;border-radius:10px;min-height:38px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.12);transition:background .12s,border-color .12s,transform .05s;-webkit-tap-highlight-color:transparent}
+button:hover{border-color:var(--on);background:#f1f5ff}
+button:active{transform:translateY(1px);box-shadow:none}
+button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#prev,#next{background:linear-gradient(#17a094,#0f766e);color:#fff;border:1.5px solid #0b5c55;border-radius:999px;padding:0 16px;box-shadow:0 2px 6px rgba(15,118,110,.4)}
+#prev:hover,#next:hover{background:linear-gradient(#139186,#0b5c55);border-color:#0b5c55}
+#chips{display:flex;justify-content:center;gap:5px;box-sizing:border-box;width:100%;align-self:center;margin:2px auto 8px;padding:6px 10px;border:1.5px solid #b9c4d8;border-radius:16px;background:linear-gradient(180deg,#fbfcff 0%,#eef2f9 100%);box-shadow:0 4px 12px rgba(30,50,90,.12),inset 0 0 0 3px #fff}
+#chips button{flex:1 1 0;min-width:0;max-width:40px;width:auto;padding:0;font-size:14px}
+#chips button.on{background:var(--on);border-color:#1d4fd0;color:#fff;box-shadow:0 2px 6px rgba(47,109,246,.45)}
+#stage{flex:1;min-height:0;position:relative;background:linear-gradient(180deg,#f6f8fc 0%,#eaeff7 100%)}
+canvas{display:block;touch-action:none}
+#side{position:absolute;top:8px;right:8px;z-index:5;width:80px;display:flex;flex-direction:column;gap:10px}
+#side #cbtn{width:100%;min-height:38px;padding:5px;font-size:11.5px;font-weight:800;color:#fff;border:0;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:0 4px 14px rgba(234,88,12,.4);transition:transform .15s}
+#side #cbtn.on{background:linear-gradient(135deg,#2f6df6,#7c3aed);box-shadow:0 4px 14px rgba(47,109,246,.5)}
+#side #cbtn:active{transform:scale(.96)}
+#side #reset{width:100%;min-height:52px;padding:6px 5px;flex-direction:column;gap:3px;font-size:11px;line-height:1.3;text-align:center;color:#fff;border:0;border-radius:16px;background:linear-gradient(135deg,#14b8a6,#0f766e);box-shadow:0 4px 14px rgba(15,118,110,.4);transition:transform .15s,box-shadow .2s}
+#side #reset svg{width:18px;height:18px;transition:transform .5s ease}
+#side #reset:hover{background:linear-gradient(135deg,#0fa596,#0b5c55);transform:translateY(-2px);box-shadow:0 7px 18px rgba(15,118,110,.5)}
+#side #reset:hover svg{transform:rotate(-360deg)}
+#side #reset:active{transform:scale(.96)}
+#bar{flex:none;min-height:84px;margin:0 12px 4px;display:flex;align-items:center;justify-content:center;gap:8px;overflow:visible}
+#hint{text-align:center;line-height:1.3;pointer-events:none}
+#hint b{display:block;font-size:12.5px;line-height:1.6;color:#1d4fd0;padding:6px 14px;margin-bottom:3px;border:1.5px solid #9db8f7;border-radius:12px;background:linear-gradient(#f4f8ff,#e4eeff);box-shadow:0 2px 6px rgba(47,109,246,.18)}
+#hint span{display:block;font-size:11.5px;opacity:.6}
+#bar .tag{font-weight:700;font-size:14px;padding:0 12px;min-height:34px;display:inline-flex;align-items:center;border:1.5px solid var(--on);color:var(--on);background:#eef3ff;border-radius:10px}
+#bar button{min-height:34px;font-size:13px}
+#vclr{background:var(--on);border-color:#1d4fd0;color:#fff}
+#vclr:hover{background:#2459d6}
+#tbl{position:relative;margin:0 auto 8px;width:calc(100% - 24px);max-width:320px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card);flex:none}
+#tt{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px;border-bottom:1px solid var(--line)}
+#tt b{font-size:13px}
+table{width:100%;border-collapse:collapse;text-align:center}
+th{background:var(--hd);color:var(--hdfg);font-weight:700;padding:2px 3px;font-size:10px;width:26%;line-height:1.3}
+th,td{border:1px solid var(--line)}
+td.k{font-weight:700;height:24px;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+td.k .tn{font-size:15px;font-weight:800}
+td.n,td.v{font-weight:800;font-size:16px;height:24px;color:var(--on)}
+td.v{color:#0f766e}
+td.n.red,td.v.red{color:#dc2626}
+td.n.grn,td.v.grn{color:#16a34a}
+#rows th{background:linear-gradient(#f7b48f,#f09a6c)}
+#rows td.k{background:linear-gradient(#fff1e4,#fde3cc)}
+#rows td.k .tn{color:#9a3412}
+#rows td.n{background:linear-gradient(#eaf3ff,#d8e8fc)}
+#rows td.v{background:linear-gradient(#e8f8f3,#d3efe5)}
+#rows td.hl{background:#ffd7a8}
+#rows td.n.hl{background:#b9d6fb}
+#rows td.v.hl{background:#a9e3cf}
+#rows td.k.sel{background:var(--c)!important}
+#rows td.k.sel .tn{color:#fff!important}
+#rows td.cnt{position:relative;color:#b4bac3;font-weight:700}
+#rows td.cnt.done{color:#000;font-weight:900}
+#rows td.cnt.done::after{content:'✓';position:absolute;top:0;left:3px;font-size:12px;line-height:1.2;color:#16a34a;font-weight:900}
+#tbl .rad{display:none;width:11px;height:11px;border:1.5px solid #444;border-radius:50%;vertical-align:middle;margin-inline-end:4px;box-sizing:border-box;background:#fff}
+#tbl.cm .rad{display:inline-block}
+#tbl td.k.on .rad,#tbl th.on .rad{background:radial-gradient(#111 0 45%,#fff 50%)}
+#tbl.cm th[data-m]{cursor:pointer;position:relative;padding-inline-start:22px}
+#tbl th[data-m] .rad{position:absolute;inset-inline-start:6px;top:50%;margin:-5.5px 0 0;vertical-align:baseline}
+#tbl .kw{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+#tbl td.k .rad{flex:none;margin:0;vertical-align:baseline}
+#toast{position:fixed;left:50%;top:38%;z-index:50;transform:translate(-50%,-50%) scale(.7);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;width:min(88vw,380px);box-sizing:border-box;padding:16px 22px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#ef4444,#be185d);box-shadow:0 12px 32px rgba(190,24,93,.45),0 0 0 3px rgba(255,255,255,.85) inset;font-weight:700;font-size:14.5px;line-height:1.7;text-align:right}
+#toast .ic{flex:none;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:20px}
+#toast .tx{flex:1}#toast .t1{display:block;font-size:15.5px}
+#toast small{display:block;margin-top:9px;padding-top:9px;border-top:1.5px solid rgba(255,255,255,.4);font-weight:500;font-size:13px;opacity:.95}
+#toast.show{animation:toastin 2.4s ease forwards}
+@keyframes toastin{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}16%{transform:translate(-50%,-50%) scale(1)}22%{transform:translate(calc(-50% - 6px),-50%)}28%{transform:translate(calc(-50% + 6px),-50%)}34%{transform:translate(-50%,-50%)}85%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(.96)}}
+#bar .tag.ok{background:#e8f8ee;border-color:#16a34a;color:#15803d}
+</style></head><body>
+<div id="app">
+ <div id="top"><button id="prev"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>قبلی</span></button><h1 id="ttl"></h1><button id="next"><span>بعدی</span><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+ <div id="chips"></div>
+ <div id="stage"><div id="side"><button id="cbtn"><span>شمارش: خاموش</span></button><button id="reset"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>حالت استاندارد</span></button></div></div>
+ <div id="bar"><div id="hint"><b>روی خط مورد نظر کلیک کنید تا نوع آن مشخص شود</b><span>چرخاندن: بکشید · نمایش خطوط هر نوع: کلیک روی نوع در جدول</span></div></div>
+ <div id="tbl"><div id="tt"><b>تعداد نوع خط</b></div><table><tbody id="rows"></tbody></table></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>"use strict";
+const T = THREE;
+const dark = false;
+const scene = new T.Scene();
+/* (برش حول صفحهٔ z=0 حجم، یعنی فاصلهٔ دوربین = ۲۰) دوربین موازی با تصویر مایل کاوالیر: عمق با زاویهٔ ۴۵° و نصف مقیاس به بالا-چپ می‌رود */
+const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 100);
+cam.position.set(0, 0, 20);
+cam.updateMatrixWorld(true);
+const KS = .5, SHM = new T.Matrix4().set(1, 0, KS, KS * 20, 0, 1, -KS, -KS * 20, 0, 0, 1, 0, 0, 0, 0, 1);
+const VD = new T.Vector3(KS, -KS, -1).normalize(), RAYR = 50;   /* جهت پرتوهای تصویر */
+const ren = new T.WebGLRenderer({ antialias: true, alpha: true });
+document.getElementById('stage').appendChild(ren.domElement);
+scene.add(new T.AmbientLight(0xffffff, .65));
+const dl = new T.DirectionalLight(0xffffff, .8);
+dl.position.set(3, 6, 8);
+scene.add(dl);
+const b = (x0, y0, z0, x1, y1, z1) => [[x0, y0, z0], [x1, y0, z0], [x0, y1, z0], [x1, y1, z0], [x0, y0, z1], [x1, y0, z1], [x0, y1, z1], [x1, y1, z1]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], nrm = a => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+function planeCorners(pts, n) {
+    let u = Math.abs(n[0]) < .9 ? [1, 0, 0] : [0, 1, 0];
+    const k = dot(u, n);
+    u = nrm([u[0] - n[0] * k, u[1] - n[1] * k, u[2] - n[2] * k]);
+    const w = cross(n, u), a = pts.map(p => ({ p, x: dot(p, u), y: dot(p, w) })).sort((s, t) => s.x - t.x || s.y - t.y);
+    const cr = (o, s, t) => (s.x - o.x) * (t.y - o.y) - (s.y - o.y) * (t.x - o.x), lo = [], up = [];
+    for (const p of a) {
+        while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 1e-9)
+            lo.pop();
+        lo.push(p);
+    }
+    for (const p of a.slice().reverse()) {
+        while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 1e-9)
+            up.pop();
+        up.push(p);
+    }
+    return lo.slice(0, -1).concat(up.slice(0, -1)).map(o => o.p);
+}
+function hullFaces(P) {
+    const n = P.length, out = [];
+    for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++)
+            for (let k = j + 1; k < n; k++) {
+                let nr = cross(sub(P[j], P[i]), sub(P[k], P[i]));
+                if (Math.hypot(...nr) < 1e-6)
+                    continue;
+                nr = nrm(nr);
+                let p = 0, q = 0;
+                for (const v of P) {
+                    const d = dot(nr, sub(v, P[i]));
+                    if (d > 1e-6)
+                        p++;
+                    else if (d < -1e-6)
+                        q++;
+                }
+                if (p && q)
+                    continue;
+                if (p)
+                    nr = nr.map(x => -x);
+                const c = dot(nr, P[i]);
+                if (out.some(f => dot(f.n, nr) > 1 - 1e-9 && Math.abs(f.c - c) < 1e-6))
+                    continue;
+                out.push({ n: nr, c, poly: planeCorners(P.filter(v => Math.abs(dot(nr, v) - c) < 1e-6), nr) });
+            }
+    return out;
+}
+const area = p => { let s = [0, 0, 0]; for (let i = 1; i < p.length - 1; i++) {
+    const x = cross(sub(p[i], p[0]), sub(p[i + 1], p[0]));
+    s = [s[0] + x[0], s[1] + x[1], s[2] + x[2]];
+} return Math.hypot(...s) / 2; };
+const cen = p => [0, 1, 2].map(k => p.reduce((s, v) => s + v[k], 0) / p.length);
+function split(poly, n, c) {
+    const E = 1e-7, A = [], B = [], d = poly.map(p => dot(n, p) - c);
+    if (d.every(x => Math.abs(x) <= E))
+        return [poly];
+    for (let i = 0; i < poly.length; i++) {
+        const p = poly[i], q = poly[(i + 1) % poly.length], dp = d[i], dq = d[(i + 1) % poly.length];
+        if (dp >= -E)
+            A.push(p);
+        if (dp <= E)
+            B.push(p);
+        if ((dp > E && dq < -E) || (dp < -E && dq > E)) {
+            const t = dp / (dp - dq), x = [0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t);
+            A.push(x);
+            B.push(x);
+        }
+    }
+    return [A, B].filter(x => x.length > 2 && area(x) > 1e-9);
+}
+function unionPieces(parts) {
+    const H = parts.map(hullFaces), out = [];
+    H.forEach((faces, a) => faces.forEach(f => {
+        let pcs = [f.poly];
+        H.forEach((o, b) => { if (b !== a)
+            o.forEach(g => { pcs = pcs.flatMap(pc => split(pc, g.n, g.c)); }); });
+        pcs.forEach(pc => {
+            const m = cen(pc), pt = [0, 1, 2].map(k => m[k] + f.n[k] * 1e-4);
+            if (H.some((o, b) => b !== a && o.every(g => dot(g.n, pt) - g.c < -1e-9)))
+                return;
+            if (H.some((o, b) => b < a && o.every(g => dot(g.n, m) - g.c <= 1e-7)))
+                return;
+            out.push({ poly: pc, n: f.n, c: f.c });
+        });
+    }));
+    return out;
+}
+function outlines(pieces) {
+    const r = v => Math.round(v * 1e4) / 1e4 + 0, K = p => p.map(r).join(','), groups = new Map();
+    pieces.forEach(pc => { const key = [...pc.n.map(r), r(pc.c)].join('|'); (groups.get(key) || groups.set(key, []).get(key)).push(pc.poly); });
+    const lines = [];
+    groups.forEach(polys => {
+        const V = new Map();
+        polys.forEach(p => p.forEach(v => V.set(K(v), v)));
+        const cnt = new Map();
+        polys.forEach(p => p.forEach((a, i) => {
+            const b = p[(i + 1) % p.length], ab = sub(b, a), L = dot(ab, ab);
+            const mid = [...V.values()].filter(v => {
+                const av = sub(v, a), t = dot(av, ab) / L;
+                if (t <= 1e-6 || t >= 1 - 1e-6)
+                    return false;
+                const e = cross(av, ab);
+                return Math.hypot(...e) < 1e-6;
+            }).sort((x, y) => dot(sub(x, a), ab) - dot(sub(y, a), ab));
+            const ch = [a, ...mid, b];
+            for (let j = 0; j < ch.length - 1; j++) {
+                const s = K(ch[j]), t = K(ch[j + 1]), key = s < t ? s + '|' + t : t + '|' + s, e = cnt.get(key);
+                e ? e.n++ : cnt.set(key, { a: ch[j], b: ch[j + 1], n: 1 });
+            }
+        }));
+        cnt.forEach(e => { if (e.n === 1)
+            lines.push(e.a, e.b); });
+    });
+    return lines;
+}
+/* رنگ‌ها مطابق فایل ترسیم سه‌نما: جانبی زرد، بالا آبی، روبرو قرمز */
+/* ملایم: رنگ‌ها با ۴۵٪ سفید ترکیب شده‌اند (مثل مداد رنگی روی کاغذ) */
+const SOFT = .55, AX = [[.949, .761, .188], [.31, .549, .941], [.933, .353, .353]].map(c => c.map(v => v * SOFT + 1 - SOFT));
+function half(poly, a, c, s) { const o = []; for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length], dp = s * (dot(a, p) - c), dq = s * (dot(a, q) - c);
+    if (dp >= 0)
+        o.push(p);
+    if ((dp > 0 && dq < 0) || (dp < 0 && dq > 0)) {
+        const t = dp / (dp - dq);
+        o.push([0, 1, 2].map(k => p[k] + (q[k] - p[k]) * t));
+    }
+} return o; }
+function stripes(poly, a, w) {
+    const ds = poly.map(p => dot(a, p)), lo = Math.floor(Math.min(...ds) / w + 1e-9), hi = Math.ceil(Math.max(...ds) / w - 1e-9), out = [];
+    let rest = poly;
+    for (let k = lo; k < hi; k++) {
+        const s = half(rest, a, (k + 1) * w, -1);
+        rest = half(rest, a, (k + 1) * w, 1);
+        if (s.length > 2 && area(s) > 1e-9)
+            out.push([s, k]);
+    }
+    return out;
+}
+function unite(parts) {
+    const pcs = unionPieces(parts), pos = [], col = [], ln = [], seen = new Set(), r = v => Math.round(v * 1e4) / 1e4 + 0, K = p => p.map(r).join(','), groups = new Map();
+    pcs.forEach(p => {
+        const fan = (poly, c) => { for (let i = 1; i < poly.length - 1; i++) {
+            pos.push(...poly[0], ...poly[i], ...poly[i + 1]);
+            col.push(...c, ...c, ...c);
+        } };
+        const big = [0, 1, 2].filter(k => Math.abs(p.n[k]) > .05);
+        if (big.length === 1)
+            fan(p.poly, AX[big[0]]);
+        else {
+            const cs = big.map(k => AX[k]), wall = Math.abs(p.n[1]) < .05, a = wall ? [0, 1, 0] : nrm(cross(p.n, [0, 1, 0])), w = wall ? .03 : .045;
+            stripes(p.poly, a, w).forEach(([s, k]) => fan(s, cs[((k % cs.length) + cs.length) % cs.length]));
+        }
+        const key = [...p.n.map(r), r(p.c)].join('|');
+        (groups.get(key) || groups.set(key, []).get(key)).push(p);
+    });
+    groups.forEach(G => { const L = outlines(G); for (let i = 0; i < L.length; i += 2) {
+        const s = K(L[i]), t = K(L[i + 1]), k = s < t ? s + '|' + t : t + '|' + s;
+        if (!seen.has(k)) {
+            seen.add(k);
+            ln.push(...L[i], ...L[i + 1]);
+        }
+    } });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const l = new T.BufferGeometry();
+    l.setAttribute('position', new T.Float32BufferAttribute(ln, 3));
+    return [g, l];
+}
+const B = (x0, x1, y0, y1, d0, d1) => { const r = []; for (const x of [x0, x1])
+    for (const y of [y0, y1])
+        for (const d of [d0, d1])
+            r.push([x, y, -d]); return r; };
+const Q = pts => pts.map(p => [p[0], p[1], -p[2]]);
+const Pl = (poly, y0, y1) => Q(poly.flatMap(p => [[p[0], y0, p[1]], [p[0], y1, p[1]]]));
+const Pf = (prof, x0, x1) => Q(prof.flatMap(p => [[x0, p[1], p[0]], [x1, p[1], p[0]]]));
+const Ps = (sec, d0, d1) => Q(sec.flatMap(p => [[p[0], p[1], d0], [p[0], p[1], d1]]));
+const shapes = [
+    [B(0, .375, 0, .375, 0, 1), B(.375, .625, 0, .625, 0, 1), B(.625, 1, 0, 1, 0, 1)],
+    [B(0, .625, 0, .5, 0, 1), B(.625, 1, 0, 1, 0, 1)],
+    [B(0, .25, 0, 1, 0, 1), B(.75, 1, 0, 1, 0, 1), B(.25, .75, 0, .25, 0, 1)],
+    [B(0, 1, .75, 1, 0, 1), B(.25, .75, 0, .75, 0, 1)],
+    [B(0, .625, 0, .375, 0, 1), B(.625, 1, 0, .75, 0, .5), B(.625, 1, 0, 1, .5, 1)],
+    [B(0, 1, 0, .25, 0, 1), B(.375, 1, .25, 1, .375, .625)],
+    [B(0, 1, 0, .25, 0, 1), B(.25, 1, .25, 1, .75, 1), B(.625, 1, .25, .625, .375, .75)],
+    [B(0, 1.8, 0, .3, 0, 1), B(.5, 1.8, .3, 1, .5, 1), B(1.3, 1.8, .3, 1, 0, .5)]
+];
+function tubes(L, r) {
+    const pos = [];
+    for (let i = 0; i < L.length; i += 6) {
+        let a = [L[i], L[i + 1], L[i + 2]], b = [L[i + 3], L[i + 4], L[i + 5]];
+        const d = nrm(sub(b, a));
+        a = a.map((x, k) => x - d[k] * r);
+        b = b.map((x, k) => x + d[k] * r);
+        let u = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
+        u = nrm(cross(d, u));
+        const v = cross(d, u);
+        const ring = (p, k) => { const t = k * Math.PI / 3, c = Math.cos(t) * r, s = Math.sin(t) * r; return [p[0] + u[0] * c + v[0] * s, p[1] + u[1] * c + v[1] * s, p[2] + u[2] * c + v[2] * s]; };
+        for (let k = 0; k < 6; k++) {
+            const a0 = ring(a, k), a1 = ring(a, k + 1), b0 = ring(b, k), b1 = ring(b, k + 1);
+            pos.push(...a0, ...b0, ...a1, ...a1, ...b0, ...b1);
+        }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    return g;
+}
+const N = shapes.length, fa = n => n.toLocaleString('fa-IR');
+const groups = [];
+const edgeCol = 0xaab2c0, BOXA = .55;   /* قاب کمرنگ خطوطی که جزو حجم نیستند */
+shapes.forEach((parts, i) => {
+    const g = new T.Group(), inner = new T.Group();
+    const [geo, lg] = unite(parts);
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const lo = [Math.min(0, bb.min.x), Math.min(0, bb.min.y), Math.min(-1, bb.min.z)], hi = [Math.max(1, bb.max.x), Math.max(1, bb.max.y), Math.max(0, bb.max.z)];
+    const sz = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], ctr = [(hi[0] + lo[0]) / 2, (hi[1] + lo[1]) / 2, (hi[2] + lo[2]) / 2];
+    const faceMat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), faceMesh = new T.Mesh(geo, faceMat);
+    inner.add(faceMesh);
+    const tubeMat = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide, transparent: true });
+    inner.add(new T.Mesh(tubes(lg.getAttribute('position').array, .007), tubeMat));
+    const boxMat = new T.LineBasicMaterial({ color: edgeCol, transparent: true }), box = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(sz[0], sz[1], sz[2])), boxMat);
+    box.position.set(ctr[0], ctr[1], ctr[2]);
+    inner.add(box);
+    inner.position.set(-ctr[0], -ctr[1], -ctr[2]);
+    g.add(inner);
+    g.scale.setScalar(5.3 / Math.hypot(sz[0], sz[1], sz[2]));
+    g.rotation.set(0, 0, 0);
+    g.visible = false;
+    const dyn = new T.Group();
+    inner.add(dyn);
+    g.userData = { inner, face: faceMesh, faceMat, tubeMat, boxMat, lo, hi, dyn, edges: mergeLines(parseSegs(lg.getAttribute('position').array)) };
+    scene.add(g);
+    groups.push(g);
+});
+const vals = Array.from({ length: N }, () => Array.from({ length: 4 }, () => ['', '']));
+const $ = id => document.getElementById(id);
+let cur = 0;
+const HINT = $('bar').innerHTML;
+let shown = true, cm = false;
+const cs = [], tsel = new Set(), TC = { 1: '#1e3a8a', 2: '#1e3a8a', 3: '#1e3a8a', 4: '#1e3a8a', 5: '#1e3a8a', 6: '#1e3a8a', 7: '#1e3a8a' };
+let tf = 0, vis = [], visDirty = true, visT = 0;
+const rcv = new T.Raycaster();
+$('chips').innerHTML = shapes.map((_, i) => `<button data-i="${i}">${fa(i + 1)}</button>`).join('');
+function show(i) {
+    clearSel(true);
+    cur = (i + N) % N;
+    vis = [];
+    visDirty = true;
+    groups.forEach((g, k) => g.visible = k === cur);
+    $('ttl').textContent = 'حجم ' + fa(cur + 1);
+    if (cm)
+        cmBar();
+    [...$('chips').children].forEach((b, k) => b.classList.toggle('on', k === cur));
+    $('rows').innerHTML = '<tr><th>نوع خط</th>' + [1, 2, 3].map(t => `<td class="k" data-t="${t}" style="--c:${TC[t]}"><span class="kw"><span class="rad"></span><span class="tn">${fa(t)}</span></span></td>`).join('') + '</tr><tr><th data-m="all"><span class="rad"></span>تعداد خطوط موجود</th>' + [1, 2, 3].map(t => `<td class="n" data-t="${t}"></td>`).join('') + '</tr><tr><th data-m="vis"><span class="rad"></span>تعداد خطوط قابل رویت</th>' + [1, 2, 3].map(t => `<td class="v" data-t="${t}"></td>`).join('') + '</tr>';
+    if (cm && cj === 'vis')
+        groups[cur].rotation.set(0, 0, 0);
+    paint();
+    drawTypes();
+}
+$('prev').onclick = () => show(cur - 1);
+$('next').onclick = () => show(cur + 1);
+$('chips').onclick = e => { const b = e.target.closest('button'); if (b)
+    show(+b.dataset.i); };
+$('reset').onclick = () => { groups[cur].rotation.set(0, 0, 0); visDirty = true; };
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT')
+    return; if (e.key === 'ArrowLeft')
+    show(cur + 1); if (e.key === 'ArrowRight')
+    show(cur - 1); });
+function size() {
+    const st = $('stage'), w = st.clientWidth, h = Math.max(st.clientHeight, 50);
+    ren.setSize(w, h);
+    ren.setPixelRatio(devicePixelRatio);
+    const SW = 88, ew = Math.max(w - SW, 50), Hv = 6.2 / Math.min(1, ew / h), sh = SW / 2 * Hv / h;
+    cam.left = -Hv * w / h / 2 + sh;
+    cam.right = Hv * w / h / 2 + sh;
+    cam.top = Hv / 2;
+    cam.bottom = -Hv / 2;
+    cam.updateProjectionMatrix();
+    cam.projectionMatrix.multiply(SHM);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+}
+addEventListener('resize', size);
+show(0);
+size();
+requestAnimationFrame(size);
+let drag = false, lx = 0, ly = 0;
+const c = ren.domElement;
+c.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; ly = e.clientY; });
+addEventListener('pointerup', () => drag = false);
+addEventListener('pointermove', e => {
+    if (!drag || (cm && cj === 'vis'))
+        return;
+    const g = groups[cur];
+    g.rotation.y += (e.clientX - lx) * .01;
+    g.rotation.x += (e.clientY - ly) * .01;
+    lx = e.clientX;
+    ly = e.clientY;
+    visDirty = true;
+    tgDirty = true;
+});
+var tgDirty = false, tgT = 0;
+var cj = 'all', cT = null, hlT = 0, sel = null, last = null, fade = 0, hov = -1;
+const GAP = .3;
+const V3 = T.Vector3, rc = new T.Raycaster(), LC = [0x16a34a, 0xdc2626, 0x2563eb], LS = ['#16a34a', '#dc2626', '#2563eb'], CMP = ['x', 'y', 'z'];
+function parseSegs(a) { const o = []; for (let i = 0; i < a.length; i += 6)
+    o.push({ a: [a[i], a[i + 1], a[i + 2]], b: [a[i + 3], a[i + 4], a[i + 5]] }); return o; }
+function mergeLines(L) {
+    let ch = true;
+    while (ch) {
+        ch = false;
+        outer: for (let i = 0; i < L.length; i++)
+            for (let j = i + 1; j < L.length; j++) {
+                const A = L[i], B = L[j], d = sub(A.b, A.a), l = Math.hypot(...d);
+                if (l < 1e-6)
+                    continue;
+                const u = d.map(v => v / l), e = sub(B.b, B.a), le = Math.hypot(...e);
+                if (le < 1e-6)
+                    continue;
+                if (Math.hypot(...cross(u, e)) > 1e-4 * le)
+                    continue;
+                if (Math.hypot(...cross(sub(B.a, A.a), u)) > 1e-4)
+                    continue;
+                const t = p => dot(sub(p, A.a), u), tb = [t(B.a), t(B.b)], loB = Math.min(...tb), hiB = Math.max(...tb);
+                if (loB > l + 1e-4 || hiB < -1e-4)
+                    continue;
+                const lo = Math.min(0, loB), hi = Math.max(l, hiB);
+                L[i] = { a: A.a.map((v, k) => v + u[k] * lo), b: A.a.map((v, k) => v + u[k] * hi) };
+                L.splice(j, 1);
+                ch = true;
+                break outer;
+            }
+    }
+    return L;
+}
+function lineType(a, b) {
+    const d = sub(b, a), m = Math.max(Math.abs(d[0]), Math.abs(d[1]), Math.abs(d[2])) || 1, nz = d.map(v => Math.abs(v) / m > .02), n = nz.filter(Boolean).length;
+    if (n === 1)
+        return nz[1] ? 1 : nz[0] ? 2 : 3;
+    if (n === 2)
+        return !nz[2] ? 4 : !nz[0] ? 5 : 6;
+    return 7;
+}
+function orient(e) { const d = sub(e.b, e.a), s = Math.abs(d[1]) > 1e-4 ? d[1] : Math.abs(d[0]) > 1e-4 ? d[0] : d[2]; return s >= 0 ? [e.a, e.b] : [e.b, e.a]; }
+const TT = {
+    1: ['بر صفحهٔ افق (H) عمود است و با صفحهٔ روبه‌رو (F) و جانبی (S) موازی است.', 'تصویر آن در نمای افق (H) یک نقطه است.'],
+    2: ['بر صفحهٔ جانبی (S) عمود است و با صفحهٔ روبه‌رو (F) و افق (H) موازی است.', 'تصویر آن در نمای جانبی (S) یک نقطه است.'],
+    3: ['بر صفحهٔ روبه‌رو (F) عمود است و با صفحهٔ افق (H) و جانبی (S) موازی است.', 'تصویر آن در نمای روبه‌رو (F) یک نقطه است.'],
+    4: ['با صفحهٔ روبه‌رو (F) موازی است و با دو صفحهٔ دیگر زاویه دارد.', 'اندازهٔ حقیقی آن در تصویر روبه‌رو (F) است.'],
+    5: ['با صفحهٔ جانبی (S) موازی است و با دو صفحهٔ دیگر زاویه دارد.', 'اندازهٔ حقیقی آن در تصویر جانبی (S) است.'],
+    6: ['با صفحهٔ افق (H) موازی است و با دو صفحهٔ دیگر زاویه دارد.', 'اندازهٔ حقیقی آن در تصویر افق (H) است.'],
+    7: ['با هیچ‌یک از سه صفحهٔ اصلی نه موازی است و نه عمود.', 'در هیچ‌یک از سه تصویر اندازهٔ حقیقی ندارد.']
+};
+const cylG = new T.CylinderGeometry(1, 1, 1, 10, 1, false), sphG = new T.SphereGeometry(1, 14, 10);
+function bar(col, r) { const m = new T.Mesh(cylG, new T.MeshBasicMaterial({ color: col, transparent: true })); m.userData.r = r; return m; }
+function setBar(m, a, b, k) {
+    const A = new V3(...a), D = new V3(...b).sub(A), L = D.length() * k;
+    if (L < 1e-5) {
+        m.visible = false;
+        return;
+    }
+    D.normalize();
+    m.visible = true;
+    m.position.copy(A).addScaledVector(D, L / 2);
+    m.quaternion.setFromUnitVectors(new V3(0, 1, 0), D);
+    m.scale.set(m.userData.r, L, m.userData.r);
+}
+function spr(text, col, fg, wide) {
+    const cv = document.createElement('canvas'), w = wide ? 240 : 96;
+    cv.width = w;
+    cv.height = 96;
+    const x = cv.getContext('2d');
+    if (wide) {
+        x.beginPath();
+        x.roundRect(4, 14, w - 8, 68, 34);
+    }
+    else {
+        x.beginPath();
+        x.arc(48, 48, 42, 0, 7);
+    }
+    x.fillStyle = col;
+    x.fill();
+    x.lineWidth = 5;
+    x.strokeStyle = '#fff';
+    x.stroke();
+    x.fillStyle = fg || '#fff';
+    x.font = (wide ? 'bold 40px' : 'bold 54px') + ' Tahoma,sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(text, w / 2, wide ? 49 : 51);
+    const s = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), depthTest: false, transparent: true }));
+    s.scale.set(wide ? .34 : .15, .15, 1);
+    s.renderOrder = 10;
+    return s;
+}
+function ensureFarje(g) {
+    const U = g.userData;
+    if (U.farje)
+        return U.farje;
+    const lo = U.lo, hi = U.hi, pad = .12, e = GAP, G = new T.Group(), mats = [], lines = [], labels = [], piv = [];
+    const O = [hi[0] + e, lo[1] - e, lo[2] - e], x0 = lo[0] - pad, y1 = hi[1] + pad, z1 = hi[2] + pad;
+    const mk = (w, h, col, ln, ctr, rot) => {
+        const pv = new T.Group();
+        pv.position.set(...O);
+        G.add(pv);
+        const geo = new T.PlaneGeometry(w, h), m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, side: T.DoubleSide, depthWrite: false }));
+        m.position.set(ctr[0] - O[0], ctr[1] - O[1], ctr[2] - O[2]);
+        if (rot)
+            m.rotation.set(...rot);
+        m.renderOrder = 1;
+        pv.add(m);
+        mats.push(m.material);
+        const l = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: ln, transparent: true, opacity: 0 }));
+        l.position.copy(m.position);
+        l.rotation.copy(m.rotation);
+        pv.add(l);
+        lines.push(l.material);
+        piv.push(pv);
+    };
+    mk(O[0] - x0, y1 - O[1], 0xf29a9a, 0x8a4a4a, [(x0 + O[0]) / 2, (O[1] + y1) / 2, O[2]]);
+    mk(z1 - O[2], y1 - O[1], 0xf5d77a, 0x8f7a1f, [O[0], (O[1] + y1) / 2, (O[2] + z1) / 2], [0, Math.PI / 2, 0]);
+    mk(O[0] - x0, z1 - O[2], 0x9cc0f7, 0x3f5f9a, [(x0 + O[0]) / 2, O[1], (O[2] + z1) / 2], [-Math.PI / 2, 0, 0]);
+    [['F', '#7a3d3d', [x0 + .1, y1 - .08, O[2]]], ['S', '#7a5d00', [O[0], y1 - .08, z1 - .1]], ['H', '#2f5fa8', [x0 + .12, O[1], z1 - .1]]].forEach(([t, c, p]) => { const s = spr(t, c); s.position.set(...p); G.add(s); labels.push(s); });
+    U.inner.add(G);
+    return U.farje = { g: G, mats, lines, labels, piv };
+}
+function showCard(t) {
+    $('bar').innerHTML = `<span class="tag">خط نوع ${fa(t)}</span><button id="vclr">✕ نمایش کامل حجم</button>`;
+    $('vclr').onclick = () => clearSel();
+    hlT = t;
+    [...$('rows').querySelectorAll('td')].forEach(td => td.classList.toggle('hl', +td.dataset.t === t));
+}
+function hideCard() { if (cm)
+    cmBar();
+else
+    $('bar').innerHTML = HINT; hlT = 0; const r = $('rows'); if (r)
+    r.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); }
+function drawTypes() {
+    const U = groups[cur].userData;
+    if (!U.tg) {
+        U.tg = new T.Group();
+        U.inner.add(U.tg);
+    }
+    U.tg.clear();
+    U.hp = [];
+    const vs = tsel.size ? visCalc(groups[cur]) : [];   /* خطوط دیده‌نشده در نمای کاوالیر کمرنگ‌تر نمایش داده می‌شوند */
+    U.edges.forEach((e, i) => {
+        const t = lineType(e.a, e.b);
+        if (!tsel.has(t))
+            return;
+        const hid = !vs[i];
+        const h = bar(0xffffff, .02), m = bar(new T.Color(TC[t]), .012);
+        [h, m].forEach((x, k) => { x.material.depthTest = false; x.renderOrder = 3 + k; U.tg.add(x); setBar(x, e.a, e.b, 1); });
+        h.material.opacity = hid ? .75 : .85;
+        m.material.opacity = hid ? .8 : 1;
+        if (hid)
+            U.hp.push([h, m]);
+    });
+}
+$('rows').addEventListener('click', e => {
+    const b = e.target.closest('td.k');
+    if (!b)
+        return;
+    if (cm) {
+        cT = +b.dataset.t;
+        cmBar();
+        paint();
+        return;
+    }
+    const t = +b.dataset.t, was = tsel.has(t);
+    tsel.clear();
+    if (!was)
+        tsel.add(t);
+    [...$('rows').querySelectorAll('td.k')].forEach(x => x.classList.toggle('sel', tsel.has(+x.dataset.t)));
+    drawTypes();
+});
+function visCalc(g) {
+    const U = g.userData;
+    g.updateMatrixWorld(true);
+    const M = U.inner.matrixWorld;
+    return U.edges.map(e => {
+        let k = 0;
+        const A = new T.Vector3(...e.a), B = new T.Vector3(...e.b);
+        for (const t of [.1, .3, .5, .7, .9]) {
+            const P = A.clone().lerp(B, t).applyMatrix4(M);
+            rcv.set(P.clone().addScaledVector(VD, -RAYR), VD);
+            const h = rcv.intersectObject(U.face, false)[0];
+            if (!(h && h.distance < RAYR - .04))
+                k++;
+        }
+        return k >= 3;
+    });
+}
+function visDef(g) { const U = g.userData; if (U.vs)
+    return U.vs; const r = g.rotation.clone(); g.rotation.set(0, 0, 0); U.vs = visCalc(g); g.rotation.copy(r); g.updateMatrixWorld(true); return U.vs; }
+function updMarks() { const S = cs[cur]; if (!S)
+    return; vis = visCalc(groups[cur]); [S.all, S.vis].forEach(M => M.marks.forEach(m => m.sp.visible = !!vis[m.i])); }
+function tots(mode) { const g = groups[cur], E = g.userData.edges, a = Array(8).fill(0), vs = mode === 'vis' ? visDef(g) : null; E.forEach((e, i) => { if (!vs || vs[i])
+    a[lineType(e.a, e.b)]++; }); return a; }
+const CS = () => cs[cur] || (cs[cur] = { all: { marks: [], g: null }, vis: { marks: [], g: null } });
+function paint() {
+    const S = cs[cur], R = $('rows'), hasV = S && S.vis.marks.length, n = tots('all'), v = hasV ? tots('vis') : Array(8).fill(0);
+    [...R.querySelectorAll('th[data-m]')].forEach(h => h.classList.toggle('on', cm && h.dataset.m === cj));
+    [...R.querySelectorAll('td.k')].forEach(k => { const t = +k.dataset.t; k.classList.toggle('on', cm && t === cT); k.classList.toggle('sel', !cm && tsel.has(t)); });
+    const fill = (sel, M, tot, c) => [...R.querySelectorAll(sel)].forEach(td => {
+        const t = +td.dataset.t, r = M ? M.marks.filter(m => m.t === t).length : 0;
+        let k = c;
+        if (r > 0) {
+            td.textContent = fa(r);
+            k += ' cnt' + (r >= tot[t] ? ' done' : '');
+        }
+        else
+            td.textContent = '';
+        td.className = k + (t === hlT ? ' hl' : '');
+    });
+    fill('td.n', S && S.all, n, 'n');
+    fill('td.v', S && S.vis, v, 'v');
+}
+function gv() { cs.forEach(S => { if (!S)
+    return; if (S.all.g)
+    S.all.g.visible = cm && cj === 'all'; if (S.vis.g)
+    S.vis.g.visible = cm && cj === 'vis'; }); }
+function cmBar() { $('bar').innerHTML = '<span class="tag">' + (cj === 'all' ? 'شمارش خطوط موجود' : 'شمارش خطوط قابل رویت') + ': ' + (cT == null ? 'ابتدا نوع خط را انتخاب کنید' : 'نوع ' + fa(cT)) + '</span><button id="crst">از نو</button>'; $('crst').onclick = resetCount; }
+function Mt(t) { const e = $('bar').querySelector('.tag'); if (e) {
+    e.textContent = t;
+    clearTimeout(Mt.t);
+    Mt.t = setTimeout(() => { if (cm)
+        cmBar(); }, 1600);
+} }
+function resetCount() { const M = CS()[cj]; if (M.g)
+    M.g.clear(); M.marks = []; paint(); }
+function toast(a, b) {
+    let n = document.getElementById('toast');
+    if (!n) {
+        n = document.createElement('div');
+        n.id = 'toast';
+        document.body.appendChild(n);
+    }
+    n.innerHTML = '<span class="ic">⚠️</span><span class="tx"><span class="t1">' + a + '</span><small>' + b + '</small></span>';
+    n.classList.remove('show');
+    n.offsetWidth;
+    n.classList.add('show');
+}
+function recolor(M, tot) {
+    M.marks.forEach(m => {
+        const d = M.marks.filter(x => x.t === m.t).length >= tot[m.t];
+        if (m.done === d)
+            return;
+        m.done = d;
+        m.bar.material.color.set(d ? 0x111111 : 0x9aa3ae);
+        M.g.remove(m.sp);
+        const p = m.sp.position.clone();
+        m.sp = spr(fa(m.k), d ? '#111111' : '#c3c8d0');
+        m.sp.position.copy(p);
+        M.g.add(m.sp);
+    });
+}
+function countClick(i) {
+    const S = CS(), M = S[cj], U = groups[cur].userData, e = U.edges[i], t = lineType(e.a, e.b);
+    if (M.marks.some(m => m.i === i))
+        return;
+    if (cT == null) {
+        Mt('اول نوع خط را انتخاب کنید');
+        return;
+    }
+    if (t !== cT) {
+        resetCount();
+        toast('بیشتر دقت کن 🙂 این خط از نوع ' + fa(cT) + ' نیست', 'شمارش از اول شروع می‌شود؛ دوباره تلاش کنید 💪');
+        return;
+    }
+    if (!M.g) {
+        M.g = new T.Group();
+        M.g.visible = true;
+        U.inner.add(M.g);
+    }
+    const k = M.marks.filter(m => m.t === t).length + 1, mid = e.a.map((v, j) => (v + e.b[j]) / 2), m = { i, t, k, done: false, bar: bar(0x9aa3ae, .016), sp: spr(fa(k), '#c3c8d0') };
+    setBar(m.bar, e.a, e.b, 1);
+    m.sp.position.set(...mid);
+    M.g.add(m.bar, m.sp);
+    M.marks.push(m);
+    recolor(M, tots(cj));
+    visDirty = true;
+    paint();
+}
+$('cbtn').onclick = () => {
+    cm = !cm;
+    $('cbtn').classList.toggle('on', cm);
+    $('cbtn').querySelector('span').textContent = cm ? 'شمارش: روشن' : 'شمارش: خاموش';
+    $('tbl').classList.toggle('cm', cm);
+    cj = 'all';
+    cT = null;
+    tsel.clear();
+    clearSel(true);
+    drawTypes();
+    visDirty = true;
+    gv();
+    paint();
+    if (cm)
+        cmBar();
+};
+$('rows').addEventListener('click', e => { const h = e.target.closest('th[data-m]'); if (!h || !cm || h.dataset.m === cj)
+    return; cj = h.dataset.m; if (cj === 'vis')
+    groups[cur].rotation.set(0, 0, 0); visDirty = true; gv(); cmBar(); paint(); });
+/* آیا این خط در نمای فعلی دیده نمی‌شود؟ (نتیجه برای هر زاویهٔ چرخش ذخیره می‌شود) */
+function hiddenEdge(i) { const g = groups[cur], k = cur + '|' + g.rotation.x + '|' + g.rotation.y + '|' + g.rotation.z; if (hiddenEdge.k !== k) {
+    hiddenEdge.k = k;
+    hiddenEdge.v = visCalc(g);
+} return !hiddenEdge.v[i]; }
+/* چشمک‌زدن بسیار ضعیف و آهستهٔ خطوط دیده‌نشده */
+function pul(now) { return .78 + .22 * Math.sin(now / 300); }
+var FL = [];
+function flash(i) { const U = groups[cur].userData, e = U.edges[i], b = bar(0x1e3a8a, .04); b.material.depthTest = false; b.renderOrder = 6; U.inner.add(b); setBar(b, e.a, e.b, 1); FL.push({ b, U, t0: performance.now(), k: hiddenEdge(i) ? .8 : 1 }); }
+function selectEdge(idx) {
+    const g = groups[cur], U = g.userData, e = U.edges[idx], [A, B] = orient(e), t = lineType(A, B), d = sub(B, A);
+    ensureFarje(g);
+    U.dyn.clear();
+    const main = bar(0x111111, .024);
+    U.dyn.add(main);
+    const legs = [];
+    const zF = U.lo[2] - GAP, yH = U.lo[1] - GAP, xS = U.hi[0] + GAP;
+    const PJ = [[[A[0], A[1], zF], [B[0], B[1], zF]], [[xS, A[1], A[2]], [xS, B[1], B[2]]], [[A[0], yH, A[2]], [B[0], yH, B[2]]]], proj = [], conn = [];
+    PJ.forEach(([a, b]) => {
+        [[A, a], [B, b]].forEach(([u, w]) => { const cb = bar(0x374151, .003); U.dyn.add(cb); conn.push({ bar: cb, a: u.slice(), b: w.slice() }); });
+        const o = { a, b };
+        if (Math.hypot(...sub(b, a)) < .03) {
+            const dt = new T.Mesh(sphG, new T.MeshBasicMaterial({ color: 0x111111, transparent: true }));
+            dt.scale.setScalar(.05);
+            dt.position.set(...a);
+            U.dyn.add(dt);
+            o.dot = dt;
+            o.a = o.b = a;
+            const tg = spr('نقطه', '#ffffff', '#111', true);
+            tg.position.set(a[0], a[1] + .13, a[2]);
+            U.dyn.add(tg);
+            o.tag = tg;
+        }
+        else {
+            o.bar = bar(0x111111, .017);
+            U.dyn.add(o.bar);
+        }
+        proj.push(o);
+    });
+    last = null;
+    sel = { idx, t0: performance.now(), main, legs, proj, conn, A, B, hk: hiddenEdge(idx) ? .8 : 1 };
+    hov = -1;
+    showCard(t, d, A, B);
+}
+function clearSel(imm) { if (sel)
+    last = sel; sel = null; hov = -1; if (imm) {
+    fade = 0;
+    last = null;
+    const U = groups[cur] && groups[cur].userData;
+    if (U)
+        U.dyn.clear();
+} hideCard(); }
+function pickEdge(cx, cy) {
+    const g = groups[cur], U = g.userData, rect = ren.domElement.getBoundingClientRect(), W = rect.width, H = rect.height;
+    g.updateMatrixWorld(true);
+    const M = U.inner.matrixWorld, thr = Math.max(14, Math.min(W, H) * .03), px = cx - rect.left, py = cy - rect.top;
+    let best = null;
+    U.edges.forEach((e, idx) => {
+        const pa = new V3(...e.a).applyMatrix4(M), pb = new V3(...e.b).applyMatrix4(M), sa = pa.clone().project(cam), sb = pb.clone().project(cam);
+        const ax = (sa.x + 1) / 2 * W, ay = (1 - sa.y) / 2 * H, bx = (sb.x + 1) / 2 * W, by = (1 - sb.y) / 2 * H, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+        let t = L2 ? ((px - ax) * dx + (py - ay) * dy) / L2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const dd = Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+        if (dd > thr)
+            return;
+        const P = pa.clone().lerp(pb, t), dist = P.dot(VD);
+        if (!sel) {
+            rc.set(P.clone().addScaledVector(VD, -RAYR), VD);
+            const h = rc.intersectObject(U.face, false)[0];
+            if (h && h.distance < RAYR - .04)
+                return;
+        }
+        if (!best || dd < best.d - 1.5 || (Math.abs(dd - best.d) <= 1.5 && dist < best.dist))
+            best = { idx, d: dd, dist };
+    });
+    return best ? best.idx : -1;
+}
+function update(now) {
+    {
+        const G0 = groups[cur], U0 = G0.userData;
+        if (!U0.base)
+            U0.base = G0.scale.x;
+        G0.scale.setScalar(U0.base * (1 - .22 * fade));
+    }
+    const U = groups[cur].userData, tg = sel ? 1 : 0;
+    fade += (tg - fade) * .18;
+    if (Math.abs(tg - fade) < .003)
+        fade = tg;
+    const f = fade;
+    const tt = (tsel.size > 0 && !cm) ? 1 : 0;
+    tf += (tt - tf) * .18;
+    if (Math.abs(tt - tf) < .003)
+        tf = tt;
+    U.faceMat.transparent = f > .002 || tf > .002;
+    U.faceMat.opacity = Math.min(1 - .95 * f, 1 - .88 * tf);
+    U.faceMat.depthWrite = f < .5 && tf < .5;
+    U.tubeMat.opacity = Math.min(1 - .9 * f, 1 - .85 * tf);
+    U.boxMat.opacity = BOXA * Math.min(1 - .92 * f, 1 - .8 * tf);
+    if (U.tg)
+        U.tg.visible = !cm && !sel && tsel.size > 0;
+    if (U.tg && U.tg.visible && U.hp) {
+        const k = pul(now);
+        U.hp.forEach(([h, m]) => { h.material.opacity = .75 * k; m.material.opacity = .8 * k; });
+    }
+    const F = U.farje;
+    if (F) {
+        F.g.visible = f > .01;
+        F.mats.forEach(m => m.opacity = .8 * f);
+        F.lines.forEach(m => m.opacity = f);
+        F.labels.forEach(s => s.material.opacity = f);
+    }
+    U.dyn.visible = f > .01;
+    const a = sel || last;
+    if (a && U.dyn.visible) {
+        const t = (now - a.t0) / 1000, cl = v => Math.max(0, Math.min(1, v));
+        a.main.material.opacity = f * (a.hk == null ? 1 : a.hk) * (a.hk < 1 ? pul(now) : 1);
+        setBar(a.main, a.A, a.B, cl(t / .3));
+        const gk = cl(t / .6), ge = gk * gk * (3 - 2 * gk);
+        F && F.piv.forEach(pv => pv.scale.setScalar(.02 + .98 * ge));
+        const tp = cl((t - 1.0) / .4);
+        a.proj.forEach(p => { if (p.bar) {
+            p.bar.material.opacity = f;
+            setBar(p.bar, p.a, p.b, tp);
+        } if (p.dot) {
+            p.dot.visible = tp > .05;
+            p.dot.material.opacity = f;
+        } if (p.tag) {
+            p.tag.visible = tp > .5;
+            p.tag.material.opacity = f;
+        } });
+        const ck = cl((t - .6) / .5);
+        a.conn.forEach(c => { c.bar.material.opacity = f; setBar(c.bar, c.a, c.b, ck); });
+    }
+    if (tgDirty && now - tgT > 90) {
+        tgDirty = false;
+        tgT = now;
+        if (tsel.size && !cm)
+            drawTypes();
+    }
+    if (visDirty && cm && now - visT > 90) {
+        visDirty = false;
+        visT = now;
+        updMarks();
+    }
+    for (let k = FL.length - 1; k >= 0; k--) {
+        const f = FL[k], p = (now - f.t0) / 450;
+        if (p >= 1 || f.U !== U) {
+            f.U.inner.remove(f.b);
+            FL.splice(k, 1);
+            continue;
+        }
+        f.b.material.opacity = .9 * f.k * (1 - p);
+        f.b.scale.x = f.b.scale.z = .04 - .026 * p;
+    }
+    if (!sel && fade === 0)
+        last = null;
+    if (!U.hov) {
+        U.hov = bar(0xff7a00, .016);
+        U.hov.material.depthTest = false;
+        U.hov.renderOrder = 5;
+        U.inner.add(U.hov);
+    }
+    const he = (hov >= 0 && !(sel && sel.idx === hov)) ? U.edges[hov] : null;
+    if (he) {
+        U.hov.material.opacity = hiddenEdge(hov) ? .8 * pul(now) : .9;
+        setBar(U.hov, he.a, he.b, 1);
+    }
+    else
+        U.hov.visible = false;
+}
+(function () {
+    const cv = ren.domElement;
+    let down = null;
+    cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    addEventListener('pointerup', e => {
+        if (!down)
+            return;
+        const m = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
+        down = null;
+        if (e.target !== cv || m > 6 || dt > 700)
+            return;
+        const i = pickEdge(e.clientX, e.clientY);
+        if (i >= 0)
+            flash(i);
+        if (cm) {
+            if (i >= 0)
+                countClick(i);
+            return;
+        }
+        if (i >= 0)
+            selectEdge(i);
+        else if (sel)
+            clearSel();
+    });
+    addEventListener('pointermove', e => { if (drag || e.target !== cv || e.pointerType === 'touch')
+        return; hov = pickEdge(e.clientX, e.clientY); cv.style.cursor = hov >= 0 ? 'pointer' : ''; });
+    addEventListener('keydown', e => { if (e.key === 'Escape')
+        clearSel(); });
+})();
+(function loop() { requestAnimationFrame(loop); update(performance.now()); ren.render(scene, cam); })();
+</script></body></html>
